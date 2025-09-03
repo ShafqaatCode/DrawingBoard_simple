@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PaintIt</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <section class="tools-board">
+            <!-- Shapes Selection -->
+            <div class="row">
+                <label class="title">Shapes</label>
+                <ul class="options">
+                    <li class="option tool" id="rectangle">
+                        <img src="icons/square.svg" alt="Rectangle">
+                        <span>Rectangle</span>
+                    </li>
+                    <li class="option tool" id="triangle">
+                        <img src="icons/triangle.svg" alt="Triangle">
+                        <span>Triangle</span>
+                    </li>
+                    <li class="option tool" id="circle">
+                        <img src="icons/circle.svg" alt="Circle">
+                        <span>Circle</span>
+                    </li>
+                    <li class="option">
+                        <input type="checkbox" id="fill-color">
+                        <label for="fill-color">Fill Color</label>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- Tool Options -->
+            <div class="row">
+                <label class="title">Options</label>
+                <ul class="options">
+                    <li class="option active tool" id="brush">
+                        <img src="icons/pencil.svg" alt="Brush">
+                        <span>Brush</span>
+                    </li>
+                    <li class="option tool" id="eraser">
+                        <img src="icons/eraser.svg" alt="Eraser">
+                        <span>Eraser</span>
+                    </li>
+                    <li class="option">
+                        <input type="range" id="size-slider" min="1" max="40" value="4">
+                    </li>
+                </ul>
+            </div>
+
+            <!-- Colors Selection -->
+            <div class="row">
+                <label class="title">Colors</label>
+                <ul class="options colors">
+                    <li class="option" style="background-color: #000;"></li>
+                    <li class="option selected" style="background-color: #4193f1;"></li>
+                    <li class="option" style="background-color: #ff0000;"></li>
+                    <li class="option" style="background-color: #00ff00;"></li>
+                    <li class="option">
+                        <input type="color" value="#4193f1" id="color-picker">
+                    </li>
+                </ul>
+            </div>
+
+            <!-- Buttons -->
+            <div class="row buttons">
+                <button class="clear-canvas">Clear Canvas</button>
+                <button class="save-img">Save As Image</button>
+                <!-- <button class="undo">Undo</button>
+                <button class="redo">Redo</button> -->
+                <button id="fullscreen-btn">Fullscreen</button>
+
+            </div>
+        </section>
+
+        <!-- Drawing Board -->
+        <section class="drawing-board">
+            <canvas></canvas>
+        </section>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

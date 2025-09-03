@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Drawing App</title>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        /* General styles */
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            overflow: hidden;
+        }
+
+        #drawingCanvas {
+            display: block;
+            background: #fff;
+            border: 1px solid #ccc;
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+
+        .menu {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 250px;
+            height: 100%;
+            background: #333;
+            color: #fff;
+            padding: 10px;
+            box-shadow: 2px 0 5px rgba(0, 0, 0, 0.3);
+            overflow-y: auto;
+            z-index: 10;
+        }
+
+        .menu-header {
+            font-size: 1.2em;
+            font-weight: bold;
+            margin-bottom: 10px;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .resize-handle {
+            width: 10px;
+            height: 10px;
+            background: #888;
+            cursor: nwse-resize;
+            position: absolute;
+            bottom: 0;
+            right: 0;
+        }
+
+        .options {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .tool {
+            background: #444;
+            border: none;
+            color: #fff;
+            padding: 10px;
+            margin: 5px 0;
+            cursor: pointer;
+            text-align: center;
+        }
+
+        .tool.active {
+            background: #555;
+        }
+
+        .tool:hover {
+            background: #555;
+        }
+
+        .tools {
+            margin: 10px 0;
+        }
+
+        .tools input[type="range"] {
+            width: 100%;
+        }
+
+        .colors {
+            display: flex;
+            justify-content: space-between;
+            margin: 10px 0;
+        }
+
+        .colors .option {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        .actions {
+            margin-top: 10px;
+        }
+
+        .actions button {
+            background: #444;
+            border: none;
+            color: #fff;
+            padding: 10px;
+            margin: 5px 0;
+            cursor: pointer;
+            width: 100%;
+        }
+
+        .actions button:hover {
+            background: #555;
+        }
+
+        .actions button:active {
+            background: #666;
+        }
+
+        #fullscreen-btn {
+            background: #007bff;
+        }
+
+        #fullscreen-btn:hover {
+            background: #0056b3;
+        }
+
+        #fullscreen-btn:active {
+            background: #00409a;
+        }
+
+        /* Layer menu styles */
+        #layers {
+            position: fixed;
+            top: 0;
+            right: 0;
+            width: 150px;
+            background: #222;
+            color: #fff;
+            padding: 10px;
+            box-shadow: -2px 0 5px rgba(0, 0, 0, 0.3);
+            z-index: 10;
+        }
+
+        #layers h3 {
+            margin-top: 0;
+        }
+
+        .layers button {
+            background: #444;
+            border: none;
+            color: #fff;
+            padding: 10px;
+            margin: 5px 0;
+            cursor: pointer;
+            width: 100%;
+        }
+
+        .layers button:hover {
+            background: #555;
+        }
+
+        .layers button:active {
+            background: #666;
+        }
+
+        /* Make the menu draggable */
+        .menu {
+            cursor: grab;
+        }
+
+        .menu.dragging {
+            cursor: grabbing;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="menu" class="menu">
+        <div id="menu-header" class="menu-header">
+            Drawing Tools
+            <div class="resize-handle"></div>
+        </div>
+        <div class="options">
+            <button id="brush" class="tool active">Brush</button>
+            <button id="eraser" class="tool">Eraser</button>
+            <button id="rectangle" class="tool">Rectangle</button>
+            <button id="circle" class="tool">Circle</button>
+            <button id="triangle" class="tool">Triangle</button>
+        </div>
+        <div class="tools">
+            <div>
+                <input type="checkbox" id="fill-color" checked>
+                <label for="fill-color">Fill</label>
+            </div>
+            <input type="range" id="size-slider" min="1" max="50" value="4">
+            <div class="colors">
+                <div class="option" style="background-color: #000;"></div>
+                <div class="option" style="background-color: #ff0000;"></div>
+                <div class="option" style="background-color: #00ff00;"></div>
+                <div class="option" style="background-color: #0000ff;"></div>
+            </div>
+            <input type="color" id="color-picker">
+        </div>
+        <div class="actions">
+            <button class="clear-canvas">Clear</button>
+            <button class="undo">Undo</button>
+            <button class="redo">Redo</button>
+            <button class="save-img">Save</button>
+            <button id="fullscreen-btn">Fullscreen</button>
+        </div>
+    </div>
+    <div id="layers" class="layers">
+        <h3>Layers</h3>
+        <button class="layer" data-action="add">Add Layer</button>
+        <button class="layer" data-action="remove">Remove Layer</button>
+    </div>
+    <canvas id="drawingCanvas"></canvas>
+    <script>
+        const canvas = document.querySelector("#drawingCanvas");
+        const ctx = canvas.getContext('2d');
+
+        // DOM elements
+        const fillColor = document.querySelector('#fill-color');
+        const toolBtns = document.querySelectorAll('.tool');
+        const sizeSlider = document.querySelector("#size-slider");
+        const colorBtns = document.querySelectorAll(".colors .option");
+        const clearCanvas = document.querySelector(".clear-canvas");
+        const colorPicker = document.querySelector("#color-picker");
+        const saveImg = document.querySelector('.save-img');
+        const fullscreenBtn = document.getElementById('fullscreen-btn');
+        const menu = document.getElementById('menu');
+        const menuHeader = document.getElementById('menu-header');
+        const undoBtn = document.querySelector('.undo');
+        const redoBtn = document.querySelector('.redo');
+        const layers = document.querySelector('#layers');
+
+        // Global Variables
+        let prevMouseX, prevMouseY, isDrawing = false,
+            brushSize = 4, selectedTool = "brush", selectedColor = "#000",
+            history = [], redoStack = [], layerStack = [], currentLayerIndex = 0;
+
+        // Initialize canvas size and background
+        const setCanvasSize = () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        };
+
+        const setCanvasBackground = () => {
+            ctx.fillStyle = "#fff";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = selectedColor;  // Reset fill style to selected color
+        };
+
+        // Initialize canvas size and background on page load
+        window.addEventListener('load', () => {
+            setCanvasSize();
+            setCanvasBackground();
+        });
+
+        // Get mouse position relative to canvas
+        const getMousePos = (e) => {
+            const rect = canvas.getBoundingClientRect();
+            return {
+                x: e.clientX - rect.left,
+                y: e.clientY - rect.top
+            };
+        };
+
+        // Save canvas state to history
+        const saveState = () => {
+            history.push(ctx.getImageData(0, 0, canvas.width, canvas.height));
+            redoStack = []; // Clear redo stack on new action
+        };
+
+        // Undo functionality
+        const undo = () => {
+            if (history.length > 0) {
+                redoStack.push(ctx.getImageData(0, 0, canvas.width, canvas.height));
+                const lastState = history.pop();
+                ctx.putImageData(lastState, 0, 0);
+            }
+        };
+
+        // Redo functionality
+        const redo = () => {
+            if (redoStack.length > 0) {
+                saveState();
+                const nextState = redoStack.pop();
+                ctx.putImageData(nextState, 0, 0);
+            }
+        };
+
+        // Drawing functions for different shapes
+        const drawRect = (e) => {
+            const { x, y } = getMousePos(e);
+            const width = x - prevMouseX;
+            const height = y - prevMouseY;
+            if (fillColor.checked) {
+                ctx.fillRect(prevMouseX, prevMouseY, width, height);
+            } else {
+                ctx.strokeRect(prevMouseX, prevMouseY, width, height);
+            }
+        };
+
+        const drawCircle = (e) => {
+            const { x, y } = getMousePos(e);
+            const radius = Math.sqrt(Math.pow(x - prevMouseX, 2) + Math.pow(y - prevMouseY, 2));
+            ctx.beginPath();
+            ctx.arc(prevMouseX, prevMouseY, radius, 0, Math.PI * 2);
+            fillColor.checked ? ctx.fill() : ctx.stroke();
+        };
+
+        const drawTriangle = (e) => {
+            const { x, y } = getMousePos(e);
+            const size = Math.sqrt(Math.pow(x - prevMouseX, 2) + Math.pow(y - prevMouseY, 2));
+            ctx.beginPath();
+            ctx.moveTo(prevMouseX, prevMouseY - size);
+            ctx.lineTo(prevMouseX + size, prevMouseY + size);
+            ctx.lineTo(prevMouseX - size, prevMouseY + size);
+            ctx.closePath();
+            fillColor.checked ? ctx.fill() : ctx.stroke();
+        };
+
+        // Start drawing
+        const startDraw = (e) => {
+            isDrawing = true;
+            saveState();
+            const { x, y } = getMousePos(e);
+            prevMouseX = x;
+            prevMouseY = y;
+        };
+
+        // Drawing on canvas
+        const drawing = (e) => {
+            if (isDrawing) {
+                ctx.lineWidth = brushSize;
+                ctx.strokeStyle = selectedColor;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.beginPath();
+                const { x, y } = getMousePos(e);
+                ctx.moveTo(prevMouseX, prevMouseY);
+                ctx.lineTo(x, y);
+                ctx.stroke();
+                prevMouseX = x;
+                prevMouseY = y;
+            }
+        };
+
+        // Update brush size
+        sizeSlider.addEventListener('change', () => {
+            brushSize = sizeSlider.value;
+        });
+
+        // Tool selection logic
+        toolBtns.forEach(tool => {
+            tool.addEventListener('click', () => {
+                document.querySelector(".options .active")?.classList.remove("active");
+                tool.classList.add('active');
+                selectedTool = tool.id;
+            });
+        });
+
+        // Color selection logic
+        colorBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelector(".colors .selected")?.classList.remove("selected");
+                btn.classList.add('selected');
+                selectedColor = window.getComputedStyle(btn).getPropertyValue('background-color');
+            });
+        });
+
+        // Color picker for custom colors
+        colorPicker.addEventListener('input', () => {
+            selectedColor = colorPicker.value;
+            colorPicker.parentElement.style.background = colorPicker.value;
+        });
+
+        // Clear canvas
+        clearCanvas.addEventListener('click', () => {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            setCanvasBackground();  // Reset background after clearing
+            saveState(); // Save state after clearing
+        });
+
+        // Save image
+        saveImg.addEventListener('click', () => {
+            const link = document.createElement('a');
+            link.download = `${Date.now()}.jpg`;
+            link.href = canvas.toDataURL();
+            link.click();
+        });
+
+        // Fullscreen toggle
+        fullscreenBtn.addEventListener('click', () => {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen();
+                setCanvasSize();
+            } else {
+                document.exitFullscreen();
+                setCanvasSize();
+            }
+        });
+
+        // Mouse events for drawing
+        canvas.addEventListener('mousedown', startDraw);
+        canvas.addEventListener('mousemove', drawing);
+        canvas.addEventListener('mouseup', () => isDrawing = false);
+
+        // Undo and Redo button events
+        undoBtn.addEventListener('click', undo);
+        redoBtn.addEventListener('click', redo);
+
+        // Make the menu draggable
+        let isMenuMoving = false;
+        let offsetX, offsetY;
+
+        menuHeader.addEventListener('mousedown', (e) => {
+            isMenuMoving = true;
+            offsetX = e.clientX - menu.offsetLeft;
+            offsetY = e.clientY - menu.offsetTop;
+            menu.classList.add('dragging');
+        });
+
+        document.addEventListener('mouseup', () => {
+            isMenuMoving = false;
+            menu.classList.remove('dragging');
+        });
+
+        document.addEventListener('mousemove', (e) => {
+            if (isMenuMoving) {
+                menu.style.left = `${e.clientX - offsetX}px`;
+                menu.style.top = `${e.clientY - offsetY}px`;
+            }
+        });
+
+        // Make the menu resizable
+        const resizeHandle = document.querySelector('.resize-handle');
+        resizeHandle.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            const startX = e.clientX;
+            const startY = e.clientY;
+            const startWidth = parseInt(document.defaultView.getComputedStyle(menu).width, 10);
+            const startHeight = parseInt(document.defaultView.getComputedStyle(menu).height, 10);
+
+            const doDrag = (e) => {
+                menu.style.width = `${startWidth + e.clientX - startX}px`;
+                menu.style.height = `${startHeight + e.clientY - startY}px`;
+            };
+
+            const stopDrag = () => {
+                document.removeEventListener('mousemove', doDrag);
+                document.removeEventListener('mouseup', stopDrag);
+            };
+
+            document.addEventListener('mousemove', doDrag);
+            document.addEventListener('mouseup', stopDrag);
+        });
+
+        // Layer management
+        const updateLayers = () => {
+            const layerControls = document.querySelectorAll('.layer');
+            layerControls.forEach(layerControl => {
+                layerControl.disabled = layerStack.length === 0;
+            });
+        };
+
+        const addLayer = () => {
+            const newLayer = document.createElement('canvas');
+            newLayer.width = canvas.width;
+            newLayer.height = canvas.height;
+            document.body.appendChild(newLayer);
+            layerStack.push(newLayer);
+            currentLayerIndex = layerStack.length - 1;
+            updateLayers();
+        };
+
+        const removeLayer = () => {
+            if (layerStack.length > 0) {
+                const removedLayer = layerStack.pop();
+                document.body.removeChild(removedLayer);
+                currentLayerIndex = layerStack.length - 1;
+                updateLayers();
+            }
+        };
+
+        layers.addEventListener('click', (e) => {
+            if (e.target.classList.contains('layer')) {
+                const action = e.target.getAttribute('data-action');
+                if (action === 'add') {
+                    addLayer();
+                } else if (action === 'remove') {
+                    removeLayer();
+                }
+            }
+        });
+
+    </script>
+</body>
+
+</html>
